@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RD - لوحة تحكم العملاء (مرتبطة بـ Google Sheets)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: #0f172a;
+            color: white;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #1a1a2e 100%);
+            padding: 25px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .logo { font-size: 32px; font-weight: 900; }
+        .logo span:first-child { color: #60a5fa; }
+        .logo span:last-child { color: #fb923c; }
+        .header-subtitle { font-size: 13px; color: #94a3b8; margin-top: 3px; }
+
+        .sheet-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #1e293b;
+            padding: 10px 20px;
+            border-radius: 25px;
+            border: 1px solid #334155;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .page-title {
+            font-size: 36px;
+            font-weight: 900;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #60a5fa, #fb923c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .page-subtitle {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            font-size: 15px;
+        }
+
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.15); }
+        .stat-icon.orange { background: rgba(249, 115, 22, 0.15); }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.15); }
+        .stat-icon.purple { background: rgba(168, 85, 247, 0.15); }
+
+        .stat-info { flex: 1; }
+        .stat-value { font-size: 26px; font-weight: 900; }
+        .stat-label { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+        /* ===== ACTIONS BAR ===== */
+        .actions-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            padding: 14px 20px;
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            color: white;
+            font-family: 'Cairo', sans-serif;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #1e293b;
+            border: 2px solid #334155;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* ===== CLIENTS TABLE ===== */
+        .clients-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 20px;
+        }
+
+        .client-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.3s;
+        }
+
+        .client-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(59, 130, 246, 0.15);
+        }
+
+        .client-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 18px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .client-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #3b82f6, #f97316);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .client-name-section { flex: 1; margin-right: 14px; }
+
+        .client-name {
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .client-meta {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .gender-badge {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .gender-badge.female {
+            background: rgba(236, 72, 153, 0.15);
+            color: #f472b6;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .info-item {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .goal-tag {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(249, 115, 22, 0.2));
+            color: #fb923c;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            border: 1px solid rgba(249, 115, 22, 0.3);
+            text-align: center;
+        }
+
+        .health-info {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+            line-height: 1.7;
+        }
+
+        .health-info strong {
+            color: #60a5fa;
+        }
+
+        .contact-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .contact-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .btn-whatsapp {
+            background: #25D366;
+            color: white;
+        }
+
+        .btn-call {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-report {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: white;
+        }
+
+        /* ===== LOADING ===== */
+        .loading {
+            text-align: center;
+            padding: 80px 20px;
+            color: #94a3b8;
+        }
+
+        .spinner {
+            border: 3px solid #1e293b;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty {
+            text-align: center;
+            padding: 80px 20px;
+            color: #475569;
+        }
+
+        .empty-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== MODAL ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 35px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 2px solid #334155;
+        }
+
+        .modal-close {
+            float: left;
+            font-size: 28px;
+            cursor: pointer;
+            color: #94a3b8;
+        }
+
+        .modal-section {
+            background: #0f172a;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .modal-section-title {
+            color: #60a5fa;
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .modal-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #334155;
+            font-size: 14px;
+        }
+
+        .modal-row:last-child { border-bottom: none; }
+
+        .modal-label { color: #94a3b8; }
+        .modal-value { font-weight: 600; }
+
+        @media (max-width: 768px) {
+            .stats-bar { grid-template-columns: 1fr 1fr; }
+            .clients-grid { grid-template-columns: 1fr; }
+            .header { padding: 20px; flex-direction: column; gap: 15px; }
+            .page-title { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <div class="logo"><span>R</span><span>D</span></div>
+            <div class="header-subtitle">إدارة العملاء - متصل بـ Google Sheets</div>
+        </div>
+        <div class="sheet-status">
+            <span class="status-dot"></span>
+            <span id="sheetStatus">متصل بالشيت</span>
+        </div>
+    </div>
+
+    <div class="main">
+        <h1 class="page-title">قائمة العملاء</h1>
+        <p class="page-subtitle">يتم تحديث البيانات تلقائياً من Google Sheets</p>
+
+        <!-- STATS -->
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-icon blue">👥</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="totalCount">0</div>
+                    <div class="stat-label">إجمالي العملاء</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">🔥</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="weightLossCount">0</div>
+                    <div class="stat-label">خسارة وزن</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">💪</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="muscleCount">0</div>
+                    <div class="stat-label">بناء عضلات</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon purple">📅</div>
+                <div class="stat-info">
+                    <div class="stat-value" id="thisMonthCount">0</div>
+                    <div class="stat-label">جدد هذا الشهر</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="actions-bar">
+            <input type="text" class="search-input" placeholder="🔍 ابحث بالاسم أو رقم الجوال..." oninput="searchClients(this.value)">
+            <button class="btn btn-success" onclick="loadFromSheet()">🔄 تحديث من الشيت</button>
+            <button class="btn btn-primary" onclick="openSheet()">📋 فتح الشيت</button>
+        </div>
+
+        <!-- CLIENTS -->
+        <div id="clientsContainer">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>جاري تحميل البيانات من Google Sheets...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">&times;</span>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===== ربط الشيت =====
+        const SHEET_ID = '1Bo0WpCEu8CnbzcJywwCBX48mQ-KVG-KjfSYkm5NsqTI';
+        const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+
+        let allClients = [];
+
+        // ===== تحميل البيانات من الشيت =====
+        async function loadFromSheet() {
+            document.getElementById('clientsContainer').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>جاري تحميل البيانات من Google Sheets...</p>
+                </div>`;
+
+            try {
+                const response = await fetch(SHEET_URL);
+                const text = await response.text();
+                
+                // Google Sheets يرجع JSON ملفوف بـ JS code، نشيل الغلاف
+                const jsonText = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1);
+                const data = JSON.parse(jsonText);
+                
+                const rows = data.table.rows;
+                
+                allClients = rows.map((row, index) => {
+                    const cells = row.c;
+                    const getCell = (i) => cells[i]?.v || cells[i]?.f || '';
+                    
+                    return {
+                        id: getCell(0) || `client_${index}`,
+                        submittedAt: getCell(1),
+                        name: getCell(2),
+                        gender: getCell(3),
+                        age: getCell(4),
+                        weight: getCell(5) || getCell(21),
+                        height: getCell(6) || getCell(22),
+                        activity: getCell(7),
+                        canExercise: getCell(8),
+                        inbody: getCell(10),
+                        dailyHabits: getCell(11),
+                        diseases: getCell(12),
+                        otherDiseases: getCell(13),
+                        goals: getCell(14),
+                        otherGoals: getCell(15),
+                        additionalInfo: getCell(16),
+                        startDate: getCell(17),
+                        phone: getCell(18),
+                        email: getCell(19),
+                        contactMethod: getCell(20)
+                    };
+                }).filter(c => c.name); // تجاهل الصفوف الفارغة
+
+                renderClients(allClients);
+                updateStats(allClients);
+                document.getElementById('sheetStatus').textContent = `تم التحميل (${allClients.length} عميل)`;
+                
+            } catch (error) {
+                document.getElementById('clientsContainer').innerHTML = `
+                    <div class="empty">
+                        <div class="empty-icon">⚠️</div>
+                        <p style="font-size: 18px; margin-bottom: 10px;">لم نتمكن من قراءة الشيت</p>
+                        <p style="font-size: 14px; margin-bottom: 20px;">تأكد من أن الشيت مشارك مع "أي شخص لديه الرابط"</p>
+                        <button class="btn btn-primary" onclick="loadFromSheet()" style="margin: 0 auto;">🔄 إعادة المحاولة</button>
+                    </div>`;
+                console.error(error);
+            }
+        }
+
+        // ===== تنسيق التاريخ =====
+        function formatDate(dateValue) {
+            if (!dateValue) return '-';
+            try {
+                // إذا كان التاريخ بصيغة Date(yyyy,mm,dd)
+                if (typeof dateValue === 'string' && dateValue.includes('Date(')) {
+                    const match = dateValue.match(/Date\((\d+),(\d+),(\d+)/);
+                    if (match) {
+                        const date = new Date(match[1], match[2], match[3]);
+                        return date.toLocaleDateString('ar-SA', { day: '2-digit', month: 'short', year: 'numeric' });
+                    }
+                }
+                const date = new Date(dateValue);
+                return date.toLocaleDateString('ar-SA', { day: '2-digit', month: 'short', year: 'numeric' });
+            } catch {
+                return dateValue;
+            }
+        }
+
+        // ===== الأحرف الأولى =====
+        function getInitials(name) {
+            if (!name) return '?';
+            return name.charAt(0);
+        }
+
+        // ===== عرض العملاء =====
+        function renderClients(clients) {
+            const container = document.getElementById('clientsContainer');
+            
+            if (clients.length === 0) {
+                container.innerHTML = `
+                    <div class="empty">
+                        <div class="empty-icon">👥</div>
+                        <p style="font-size: 18px;">لا توجد عملاء في الشيت</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = '<div class="clients-grid">' + clients.map(c => {
+                const isFemale = c.gender === 'بنت' || c.gender === 'أنثى';
+                const phone = String(c.phone || '').replace(/[^0-9]/g, '');
+                const cleanPhone = phone.startsWith('966') ? phone : (phone.startsWith('0') ? '966' + phone.substring(1) : '966' + phone);
+                
+                return `
+                    <div class="client-card">
+                        <div class="client-card-header">
+                            <div class="client-avatar">${getInitials(c.name)}</div>
+                            <div class="client-name-section">
+                                <div class="client-name">${c.name || 'بدون اسم'}</div>
+                                <div class="client-meta">📞 ${c.phone || '-'}</div>
+                            </div>
+                            <span class="gender-badge ${isFemale ? 'female' : ''}">${c.gender || '-'}</span>
+                        </div>
+
+                        ${c.goals ? `<div class="goal-tag">🎯 ${c.goals}</div>` : ''}
+
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">العمر</div>
+                                <div class="info-value">${c.age || '-'} ${c.age ? 'سنة' : ''}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">الوزن</div>
+                                <div class="info-value">${c.weight || '-'} ${c.weight ? 'كجم' : ''}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">الطول</div>
+                                <div class="info-value">${c.height || '-'} ${c.height ? 'سم' : ''}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">النشاط</div>
+                                <div class="info-value">${c.activity || '-'}</div>
+                            </div>
+                        </div>
+
+                        <div class="health-info">
+                            <strong>🏥 الصحة:</strong> ${c.diseases || 'لا يوجد'}<br>
+                            <strong>📅 البدء:</strong> ${formatDate(c.startDate)}
+                        </div>
+
+                        <div class="contact-buttons">
+                            <a href="https://wa.me/${cleanPhone}" target="_blank" class="contact-btn btn-whatsapp">💬 واتساب</a>
+                            <a href="tel:+${cleanPhone}" class="contact-btn btn-call">📞 اتصال</a>
+                            <button class="contact-btn btn-report" onclick='showDetails(${JSON.stringify(c).replace(/'/g, "&apos;")})'>👁️ التفاصيل</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') + '</div>';
+        }
+
+        // ===== تحديث الإحصائيات =====
+        function updateStats(clients) {
+            document.getElementById('totalCount').textContent = clients.length;
+            
+            const weightLoss = clients.filter(c => 
+                (c.goals || '').includes('خسارة') || (c.goals || '').includes('فقدان')
+            ).length;
+            document.getElementById('weightLossCount').textContent = weightLoss;
+            
+            const muscle = clients.filter(c => 
+                (c.goals || '').includes('عضلات') || (c.goals || '').includes('بناء')
+            ).length;
+            document.getElementById('muscleCount').textContent = muscle;
+            
+            const now = new Date();
+            const thisMonth = clients.filter(c => {
+                if (!c.submittedAt) return false;
+                try {
+                    const date = new Date(c.submittedAt);
+                    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+                } catch { return false; }
+            }).length;
+            document.getElementById('thisMonthCount').textContent = thisMonth;
+        }
+
+        // ===== البحث =====
+        function searchClients(query) {
+            const q = query.toLowerCase().trim();
+            if (!q) {
+                renderClients(allClients);
+                return;
+            }
+            
+            const filtered = allClients.filter(c => 
+                (c.name || '').toLowerCase().includes(q) ||
+                String(c.phone || '').includes(q) ||
+                (c.email || '').toLowerCase().includes(q)
+            );
+            renderClients(filtered);
+        }
+
+        // ===== التفاصيل =====
+        function showDetails(client) {
+            const c = client;
+            document.getElementById('modalBody').innerHTML = `
+                <h2 style="margin-bottom: 20px; font-size: 24px; color: #fb923c;">${c.name}</h2>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">👤 المعلومات الشخصية</div>
+                    <div class="modal-row"><span class="modal-label">الاسم</span><span class="modal-value">${c.name || '-'}</span></div>
+                    <div class="modal-row"><span class="modal-label">الجنس</span><span class="modal-value">${c.gender || '-'}</span></div>
+                    <div class="modal-row"><span class="modal-label">العمر</span><span class="modal-value">${c.age || '-'} سنة</span></div>
+                    <div class="modal-row"><span class="modal-label">الجوال</span><span class="modal-value">${c.phone || '-'}</span></div>
+                    <div class="modal-row"><span class="modal-label">البريد</span><span class="modal-value">${c.email || '-'}</span></div>
+                    <div class="modal-row"><span class="modal-label">طريقة التواصل</span><span class="modal-value">${c.contactMethod || '-'}</span></div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">📏 القياسات</div>
+                    <div class="modal-row"><span class="modal-label">الوزن</span><span class="modal-value">${c.weight || '-'} كجم</span></div>
+                    <div class="modal-row"><span class="modal-label">الطول</span><span class="modal-value">${c.height || '-'} سم</span></div>
+                    <div class="modal-row"><span class="modal-label">النشاط</span><span class="modal-value">${c.activity || '-'}</span></div>
+                    <div class="modal-row"><span class="modal-label">قادر على التمرين</span><span class="modal-value">${c.canExercise || '-'}</span></div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">🎯 الأهداف</div>
+                    <div class="modal-row"><span class="modal-label">الهدف</span><span class="modal-value">${c.goals || '-'}</span></div>
+                    ${c.otherGoals ? `<div class="modal-row"><span class="modal-label">تفاصيل</span><span class="modal-value">${c.otherGoals}</span></div>` : ''}
+                    <div class="modal-row"><span class="modal-label">تاريخ البدء</span><span class="modal-value">${formatDate(c.startDate)}</span></div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="modal-section-title">🏥 الصحة</div>
+                    <div class="modal-row"><span class="modal-label">الأمراض</span><span class="modal-value">${c.diseases || 'لا يوجد'}</span></div>
+                    ${c.otherDiseases ? `<div class="modal-row"><span class="modal-label">أخرى</span><span class="modal-value">${c.otherDiseases}</span></div>` : ''}
+                </div>
+
+                ${c.dailyHabits ? `
+                <div class="modal-section">
+                    <div class="modal-section-title">🍴 العادات الغذائية</div>
+                    <p style="line-height: 1.8;">${c.dailyHabits}</p>
+                </div>` : ''}
+
+                ${c.additionalInfo ? `
+                <div class="modal-section">
+                    <div class="modal-section-title">📝 معلومات إضافية</div>
+                    <p style="line-height: 1.8;">${c.additionalInfo}</p>
+                </div>` : ''}
+
+                ${c.inbody ? `
+                <div class="modal-section">
+                    <div class="modal-section-title">📊 InBody</div>
+                    <p style="line-height: 1.8;">${c.inbody}</p>
+                </div>` : ''}
+            `;
+            document.getElementById('detailsModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('detailsModal').classList.remove('active');
+        }
+
+        function openSheet() {
+            window.open(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`, '_blank');
+        }
+
+        // تحميل تلقائي عند فتح الصفحة
+        loadFromSheet();
+
+        // تحديث تلقائي كل 30 ثانية
+        setInterval(loadFromSheet, 30000);
+    </script>
+</body>
+</html>
